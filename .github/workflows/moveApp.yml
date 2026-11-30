@@ -5,7 +5,7 @@ name: Move app from source to target
 on:
   # On PR against main
   pull_request:
-    branches: ["main"]
+    branches: [ "main" ]
 
   # Manual run
   workflow_dispatch:
@@ -15,25 +15,26 @@ jobs:
   moveApp:
     # Run on ubuntu-latest for additional curl features
     runs-on: ubuntu-latest
-    permissions: write-all
+    permissions: write-all 
     steps:
+    
       # Checks-out your repository under $GITHUB_WORKSPACE
       - name: "Checkout repo"
         uses: actions/checkout@v4
-
+        
       - name: "Check curl version"
         run: curl --version
-
+          
       - name: "Check jq version"
         run: jq --version
-
+       
       - name: "Convert ${{ github.head_ref }}.json to .env"
         uses: ricosandyca/convert-env-json@main
         with:
           type: json-to-env
           input_path: "deployments/${{ github.head_ref }}.json"
           output_path: ".env"
-
+      
       - name: "Load .env"
         uses: aarcangeli/load-dotenv@v1.0.0
 
@@ -162,3 +163,16 @@ jobs:
         with:
           message: |
             Content deployed successfully (${{ env.AUTOMATION_RESPONSE }} response) to [${{ env.targetTenant }}](https://${{ env.targetTenant }}/sense/app/${{ env.IMPORTED_APP }}).
+      
+      - id: automerge
+        name: Merge the PR
+        uses: "pascalgn/automerge-action@v0.15.6"
+        env:
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          MERGE_LABELS: "!x"
+          
+      - name: Confirm PR merged
+        if: steps.automerge.outputs.mergeResult == 'merged'
+        run: |
+          echo "Pull request ${{ steps.automerge.outputs.pullRequestNumber }} merged."
+    
